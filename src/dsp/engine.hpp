@@ -277,8 +277,12 @@ public:
       // Pitch slots stay in the signal path even when bypassed (at mix 0) so
       // the reported latency must stay with them.  This stops the host from
       // re-aligning the track every time a footswitch is pressed.
-      if (id == ModuleId::Whammy || id == ModuleId::Drop) {
+      if (id == ModuleId::Whammy) {
         latency += whammy_[s].latencySamples();
+        continue;
+      }
+      if (id == ModuleId::Drop) {
+        latency += drop_[s].latencySamples();
         continue;
       }
       if (id == ModuleId::Retune) {

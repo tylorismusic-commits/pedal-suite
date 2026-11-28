@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- The Drop's splices are now aligned by correlating the actual waveform around
+  the tracked period, refined to a fraction of a sample, instead of trusting a
+  whole-period estimate that lags under vibrato. The crossfade is
+  raised-cosine, the jump is capped so a low note cannot re-splice on the next
+  sample, and the pitch tracker waits for a full analysis window before its
+  first estimate. Low notes and small intervals no longer flam between the
+  sub and the original.
+- A bypassed Whammy or Drop now reaches the DSP at unison by construction, in
+  addition to the module's own bypass handling, so the footswitch restores
+  0 st while keeping the latency constant and snaps back to the knobs.
+- The version is printed in the header and on the About page, so it is
+  possible to tell which build a host has loaded.
+
+## Unreleased
+
 - MIDI control is now **off by default**, so the rack can sit before a MIDI
   instrument without its notes and CCs changing pedals.  The MIDI mapping
   dialog has an ON/OFF switch, and a note-on at C-1 (MIDI 0, below a normal

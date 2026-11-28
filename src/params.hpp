@@ -352,6 +352,18 @@ inline Controls controlsFrom(const Shared& s) noexcept {
     for (int j = 0; j < kRackControlCount; ++j) {
       d.c[j] = static_cast<float>(s.get(slotParam(i, kSlotOffsetC0 + j)));
     }
+    // A bypassed pitch pedal runs at unison instead of being taken out of the
+    // chain (its dry path is delayed to keep the latency constant), so the
+    // interval has to be zero here as well as in the module.  That makes the
+    // footswitch independent of which path the audio thread takes, and the
+    // knobs snap back untouched on re-engage.
+    if (d.bypass) {
+      switch (static_cast<ModuleId>(d.type)) {
+        case ModuleId::Whammy: d.c[0] = 0.5f; break;  // centre = 0 st
+        case ModuleId::Drop: d.c[0] = 0.0f; break;    // 0 st
+        default: break;
+      }
+    }
   }
   return c;
 }

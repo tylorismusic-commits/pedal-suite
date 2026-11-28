@@ -7,6 +7,7 @@
 #include "midi_map.hpp"
 #include "modules.hpp"
 #include "presets.hpp"
+#include "version.hpp"
 #include "value_text.hpp"
 
 #include <cairo-ft.h>
@@ -886,6 +887,9 @@ void Panel::drawHeader(cairo_t* cr, const Shared& shared, const PanelState& stat
        kText.b);
 
   text(cr, "PEDAL SUITE", 520, 44, 24, 1, kText.r, kText.g, kText.b);
+  // Visible build stamp: a host that keeps the previous binary loaded is the
+  // first thing to rule out when a fix "did not work".
+  text(cr, kVersion, 520, 59, 8, 1, kDim.r, kDim.g, kDim.b);
 
   struct Pill { const char* label; double x; };
   for (int page = 0; page < 2; ++page) {
@@ -1305,6 +1309,7 @@ void Panel::drawAbout(cairo_t* cr, const Shared& /*shared*/,
   text(cr, "ABOUT PEDAL SUITE", 520, 92, 20, 1, kText.r, kText.g, kText.b);
   text(cr, "Virtual Guitar & Bass Pedalboard · pedals, types and character",
        520, 114, 8, 1, kDim.r, kDim.g, kDim.b);
+  text(cr, kVersion, 520, 128, 7.5, 1, kDim.r, kDim.g, kDim.b);
 
   const double colX[2] = {120.0, 530.0};
   const double headerY = 144.0;

@@ -70,6 +70,39 @@ int main() {
         "page 2 button switches to slots 5-8");
   panel.draw(cr, s, state);
 
+  // The footswitch is the only way a player bypasses a pitch pedal, so it has
+  // to write the slot bypass and the DSP has to see unison.  A pitch module
+  // stays in the chain (its dry path holds the latency); its knobs are only
+  // restored on re-engage.
+  {
+    state.boardPage = 0;
+    state.selectedSlot = 0;
+    applyModuleDefaults(s, 0, static_cast<int>(ModuleId::Drop), false);
+    s.set(slotParam(0, kSlotOffsetC0), 4.0 / 12.0);  // -4 st
+    panel.draw(cr, s, state);
+    check(s.get(slotParam(0, kSlotOffsetBypass)) == 0.0,
+          "drop starts engaged");
+    check(clickParam(panel, s, state, slotParam(0, kSlotOffsetBypass)),
+          "footswitch is a clickable widget");
+    check(s.get(slotParam(0, kSlotOffsetBypass)) == 1.0,
+          "footswitch sets the slot bypass");
+    const Controls bypassed = controlsFrom(s);
+    check(bypassed.slot[0].bypass && std::fabs(bypassed.slot[0].c[0]) < 1e-6f,
+          "bypassed drop reaches the DSP at unison");
+    panel.draw(cr, s, state);
+    check(clickParam(panel, s, state, slotParam(0, kSlotOffsetBypass)),
+          "footswitch engages again");
+    check(s.get(slotParam(0, kSlotOffsetBypass)) == 0.0,
+          "second click re-engages the drop");
+    check(std::fabs(s.get(slotParam(0, kSlotOffsetC0)) - 4.0 / 12.0) < 1e-9,
+          "re-engaging keeps the drop knob");
+    // Put the board back the way the rest of the test expects it.
+    applyModuleDefaults(s, 0, static_cast<int>(ModuleId::Boost), false);
+    state.boardPage = 1;
+    state.selectedSlot = 4;
+    panel.draw(cr, s, state);
+  }
+
   // Add a Boost to slot 5.
   panel.pointerDown(s, state, 158, 180, false);
   panel.pointerUp(s, state);

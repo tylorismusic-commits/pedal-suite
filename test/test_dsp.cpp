@@ -321,6 +321,96 @@ int main() {
           "pitch bypass keeps constant latency");
   }
   {
+    // The footswitch is a slot bypass.  A pitch module cannot leave the chain
+    // without changing latency, so the controls the DSP sees have to be unison
+    // -- and that must not depend on the module noticing setBypassed().
+    Shared s;
+    initializeRack(s);
+    applyModuleDefaults(s, 0, static_cast<int>(ModuleId::Drop), false);
+    s.set(slotParam(0, kSlotOffsetC0), 1.0);  // one octave down
+    const Controls active = controlsFrom(s);
+    check(std::fabs(active.slot[0].c[0] - 1.0f) < 1e-6f,
+          "engaged drop keeps the knob value");
+    s.set(slotParam(0, kSlotOffsetBypass), 1.0);
+    const Controls bypassed = controlsFrom(s);
+    check(bypassed.slot[0].bypass &&
+              std::fabs(bypassed.slot[0].c[0]) < 1e-6f,
+          "bypassed drop reaches the DSP at unison");
+    s.set(slotParam(0, kSlotOffsetBypass), 0.0);
+    check(std::fabs(controlsFrom(s).slot[0].c[0] - 1.0f) < 1e-6f,
+          "re-engaging restores the drop knob");
+  }
+  {
+    // A drop has to remove the unshifted note, not mix it back in: dry plus a
+    // copy a semitone away is the "two guitars" sound, and it is worst at
+    // small intervals and low notes.  A low vibrato tone is the hard case for
+    // the splice alignment.
+    Shared s;
+    initializeRack(s);
+    applyModuleDefaults(s, 1, static_cast<int>(ModuleId::Off), false);
+    applyModuleDefaults(s, 0, static_cast<int>(ModuleId::Drop), false);
+    s.set(slotParam(0, kSlotOffsetC0), 1.0 / 12.0);  // -1 st
+    s.set(slotParam(0, kSlotOffsetC0 + 1), 1.0);  // tone open
+    s.set(slotParam(0, kSlotOffsetC0 + 2), 1.0);  // fully wet
+    const double hz = 73.42;
+    const int n = static_cast<int>(48000 * 3.0);
+    std::vector<float> l(n), r(n);
+    // Proper sinusoidal FM: writing sin(2π f(t) t) would chirp ever wider
+    // because the phase is the integral of the frequency, not f(t) t.
+    constexpr double kPi2 = 2.0 * 3.14159265;
+    const double fm = 5.5;
+    const double deviation = hz * (std::pow(2.0, 20.0 / 1200.0) - 1.0);
+    const double beta = deviation / fm;
+    for (int i = 0; i < n; ++i) {
+      const double t = i / 48000.0;
+      const double phase = kPi2 * hz * t - beta * std::cos(kPi2 * fm * t);
+      l[i] = r[i] = static_cast<float>(0.2 * std::sin(phase));
+    }
+    Engine e;
+    e.prepare(48000.0f);
+    e.setControls(controlsFrom(s));
+    std::vector<float> in = l;
+    Meters m;
+    e.process(l.data(), r.data(), n, m);
+    const int latency = e.latencySamples();
+    const int a = latency + 2400, b = n - 2400;
+    auto mag = [&](double f) {
+      double re = 0.0, im = 0.0;
+      const int frames = b - a;
+      for (int i = 0; i < frames; ++i) {
+        const double w = 3.14159265 * i / (frames - 1);
+        const double hann = 0.5 - 0.5 * std::cos(2.0 * w);
+        const double ph = 2.0 * 3.14159265 * f * i / 48000.0;
+        re += l[a + i] * hann * std::cos(ph);
+        im -= l[a + i] * hann * std::sin(ph);
+      }
+      return std::sqrt(re * re + im * im) / frames;
+    };
+    const double shifted = hz * std::pow(2.0, -1.0 / 12.0);
+    const double wet = mag(shifted);
+    const double dry = mag(hz);
+    if (!(wet > 0.02) || !(dry < wet * 0.03)) {
+      std::fprintf(stderr, "drop leaks the dry note: wet %.4f dry %.4f\n",
+                   wet, dry);
+      return 1;
+    }
+    check(true, "drop at -1 st does not leak the dry note");
+
+    // And it holds one pitch: the mean crossing rate over a second has to sit
+    // on the shifted note, not between the two.
+    int crossings = 0;
+    for (int i = a + 1; i < a + 48000; ++i) {
+      if ((l[i - 1] <= 0.0f && l[i] > 0.0f) ||
+          (l[i - 1] >= 0.0f && l[i] < 0.0f)) {
+        ++crossings;
+      }
+    }
+    const double measured = crossings * 0.5;
+    const double cents = 1200.0 * std::log2(measured / shifted);
+    check(std::fabs(cents) < 12.0,
+          "drop at -1 st holds the shifted pitch");
+  }
+  {
     // Changing a slot's gain must ramp, not step.  A one-sample jump is the
     // scratch users hear while turning a knob.
     Shared s;
