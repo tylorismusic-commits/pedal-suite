@@ -14,6 +14,11 @@
   0 st while keeping the latency constant and snaps back to the knobs.
 - The version is printed in the header and on the About page, so it is
   possible to tell which build a host has loaded.
+- The AU and VST3 projections now refresh when only the CLAP changes.  The
+  wrapper embeds its CLAP copy in a PRE_BUILD step that only runs when the
+  wrapper re-links, so an incremental build left the AU/VST3 on the previous
+  plug-in; both wrappers are now re-linked on every build.  The bundle version
+  is read from `src/version.hpp` instead of a hard-coded project version.
 
 ## Unreleased
 

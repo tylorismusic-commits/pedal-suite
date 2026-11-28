@@ -72,6 +72,38 @@ jobs:
           plutil -p build-macos/au/PedalSuite.component/Contents/Info.plist \
             | grep -q AudioComponents
 
+      - name: Check the wrapper versions
+        run: |
+          source_version=$(sed -n 's/.*kVersion = "\([^"]*\)".*/\1/p' src/version.hpp)
+          numeric=$(echo "$source_version" | sed -E 's/^([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+          echo "source version $source_version (numeric $numeric)"
+          test -n "$numeric"
+          for plist in \
+            build-macos/vst3/PedalSuite.vst3/Contents/Info.plist \
+            build-macos/au/PedalSuite.component/Contents/Info.plist
+          do
+            got=$(plutil -extract CFBundleShortVersionString raw "$plist")
+            if [ "$got" != "$numeric" ]; then
+              echo "$plist says $got, src/version.hpp says $numeric"
+              exit 1
+            fi
+          done
+
+      - name: Incremental wrapper refresh
+        run: |
+          # Regression: a build that changes only the CLAP used to leave the
+          # AU/VST3 on the previously embedded copy, so the host kept loading
+          # the old plug-in while the .clap was new.
+          touch src/clap/rack_clap.cpp
+          cmake --build build-macos
+          for bundle in \
+            build-macos/vst3/PedalSuite.vst3 \
+            build-macos/au/PedalSuite.component
+          do
+            cmp build-macos/clap/PedalSuite.clap/Contents/MacOS/PedalSuite \
+                "$bundle/Contents/PlugIns/PedalSuite.clap/Contents/MacOS/PedalSuite"
+          done
+
       - name: Validate AUv2 with auval
         run: |
           mkdir -p "$HOME/Library/Audio/Plug-Ins/Components"
