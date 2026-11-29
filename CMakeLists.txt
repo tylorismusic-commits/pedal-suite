@@ -68,20 +68,46 @@ target_include_directories(pedal_dsp PRIVATE
 
 enable_testing()
 
-find_package(PkgConfig REQUIRED)
 find_package(Threads REQUIRED)
-pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
-pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
-# The editor host is X11 today.  macOS builds the portable targets (DSP,
-# LV2, panel, tests) until the Cocoa view lands, so X11 stays optional.
-option(SUITE_NO_X11 "Skip X11 editor targets (portable subset)" OFF)
-if(APPLE OR SUITE_NO_X11)
+if(WIN32)
+  # vcpkg supplies the libraries; find them directly so this does not depend
+  # on which CMake package names an individual port happens to export.  The
+  # PkgConfig:: names are then the same ones the other platforms use.
+  find_path(CAIRO_INCLUDE_DIR NAMES cairo.h PATH_SUFFIXES cairo REQUIRED)
+  find_library(CAIRO_LIBRARY NAMES cairo REQUIRED)
+  add_library(PkgConfig::CAIRO INTERFACE IMPORTED)
+  target_include_directories(PkgConfig::CAIRO INTERFACE ${CAIRO_INCLUDE_DIR})
+  target_link_libraries(PkgConfig::CAIRO INTERFACE ${CAIRO_LIBRARY})
+
+  find_path(FREETYPE_INCLUDE_DIR NAMES ft2build.h PATH_SUFFIXES freetype2
+            REQUIRED)
+  find_library(FREETYPE_LIBRARY NAMES freetype REQUIRED)
+  add_library(PkgConfig::FREETYPE INTERFACE IMPORTED)
+  target_include_directories(PkgConfig::FREETYPE INTERFACE
+                             ${FREETYPE_INCLUDE_DIR})
+  target_link_libraries(PkgConfig::FREETYPE INTERFACE ${FREETYPE_LIBRARY})
+
+  find_path(FFTW3F_INCLUDE_DIR NAMES fftw3.h REQUIRED)
+  find_library(FFTW3F_LIBRARY NAMES fftw3f libfftw3f REQUIRED)
+  add_library(PkgConfig::FFTW3F INTERFACE IMPORTED)
+  target_include_directories(PkgConfig::FFTW3F INTERFACE ${FFTW3F_INCLUDE_DIR})
+  target_link_libraries(PkgConfig::FFTW3F INTERFACE ${FFTW3F_LIBRARY})
   set(SUITE_X11 OFF)
 else()
-  pkg_check_modules(X11 REQUIRED IMPORTED_TARGET x11)
-  set(SUITE_X11 ON)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(CAIRO REQUIRED IMPORTED_TARGET cairo)
+  pkg_check_modules(FREETYPE REQUIRED IMPORTED_TARGET freetype2)
+  # The editor host on Linux is X11.  macOS uses Cocoa and Windows uses Win32,
+  # so X11 stays optional.
+  option(SUITE_NO_X11 "Skip X11 editor targets (portable subset)" OFF)
+  if(APPLE OR SUITE_NO_X11)
+    set(SUITE_X11 OFF)
+  else()
+    pkg_check_modules(X11 REQUIRED IMPORTED_TARGET x11)
+    set(SUITE_X11 ON)
+  endif()
+  pkg_check_modules(FFTW3F REQUIRED IMPORTED_TARGET fftw3f)
 endif()
-pkg_check_modules(FFTW3F REQUIRED IMPORTED_TARGET fftw3f)
 
 set(RACK_UI_SOURCES src/ui/panel.cpp)
 
@@ -130,7 +156,9 @@ set(CLAP_DIR "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/clap"
 set(LV2_DIR "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}/lv2"
     CACHE PATH "Directory where LV2 bundles are installed")
 
-pkg_check_modules(LV2 REQUIRED IMPORTED_TARGET lv2)
+if(NOT WIN32)
+  pkg_check_modules(LV2 REQUIRED IMPORTED_TARGET lv2)
+endif()
 
 set(PEDAL_RESOURCE_FILES
   "${CMAKE_SOURCE_DIR}/assets/fonts/Jost-ExtraBold.ttf"
@@ -275,6 +303,54 @@ foreach(_wrapper pedal_suite_vst3 pedal_suite_auv2)
 endforeach()
 
 install(DIRECTORY "${PEDAL_CLAP_BUNDLE}" DESTINATION "${CLAP_DIR}")
+elseif(WIN32)
+add_library(pedal_suite MODULE src/clap/rack_clap.cpp ${RACK_UI_SOURCES}
+  src/ui/win32_view.cpp)
+target_compile_definitions(pedal_suite PRIVATE SUITE_WIN32=1)
+target_include_directories(pedal_suite PRIVATE
+  "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/third_party/clap/include")
+target_link_libraries(pedal_suite PRIVATE pedal_dsp
+  PkgConfig::CAIRO PkgConfig::FREETYPE
+  user32 gdi32 shell32 comctl32 Threads::Threads)
+target_compile_features(pedal_suite PRIVATE cxx_std_17)
+set_target_properties(pedal_suite PROPERTIES
+  PREFIX "" OUTPUT_NAME "PedalSuite" SUFFIX ".clap"
+  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/clap")
+
+add_custom_target(pedal_suite_bundle ALL
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${CMAKE_BINARY_DIR}/clap/PedalSuite.resources"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PEDAL_RESOURCE_FILES}
+          "${CMAKE_BINARY_DIR}/clap/PedalSuite.resources/"
+  DEPENDS pedal_suite ${PEDAL_RESOURCE_FILES})
+
+install(TARGETS pedal_suite LIBRARY DESTINATION "${CLAP_DIR}")
+install(FILES ${PEDAL_RESOURCE_FILES}
+        DESTINATION "${CLAP_DIR}/PedalSuite.resources")
+
+# VST3 projection through clap-wrapper.  On Windows the wrapper loads the
+# .clap at runtime, so both files ship side by side (and the resources next to
+# the .clap, which is where the plug-in looks for its fonts).
+set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES ON)
+add_subdirectory(third_party/clap-wrapper EXCLUDE_FROM_ALL)
+add_library(pedal_suite_vst3 MODULE)
+add_dependencies(pedal_suite_vst3 pedal_suite_bundle)
+target_add_vst3_wrapper(TARGET pedal_suite_vst3
+  OUTPUT_NAME "PedalSuite"
+  BUNDLE_IDENTIFIER "com.tylorismusic.pedalsuite"
+  BUNDLE_VERSION "${PROJECT_VERSION}"
+  ASSET_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/vst3")
+
+add_custom_target(pedal_suite_windows_package ALL
+  COMMAND ${CMAKE_COMMAND} -E make_directory
+          "$<TARGET_FILE_DIR:pedal_suite_vst3>"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "$<TARGET_FILE:pedal_suite>"
+          "$<TARGET_FILE_DIR:pedal_suite_vst3>/"
+  COMMAND ${CMAKE_COMMAND} -E make_directory
+          "$<TARGET_FILE_DIR:pedal_suite_vst3>/PedalSuite.resources"
+  COMMAND ${CMAKE_COMMAND} -E copy_if_different ${PEDAL_RESOURCE_FILES}
+          "$<TARGET_FILE_DIR:pedal_suite_vst3>/PedalSuite.resources/"
+  DEPENDS pedal_suite pedal_suite_vst3 ${PEDAL_RESOURCE_FILES})
 elseif(SUITE_X11)
 add_library(pedal_suite MODULE src/clap/rack_clap.cpp ${RACK_UI_SOURCES})
 target_include_directories(pedal_suite PRIVATE
@@ -306,6 +382,7 @@ endif()  # APPLE / SUITE_X11
 # ---------------------------------------------------------------------------
 # LV2 build: same DSP and panel as the CLAP, exposed as an LV2 plugin + X11 UI.
 # ---------------------------------------------------------------------------
+if(NOT WIN32)
 set(LV2_BUNDLE_DIR "${CMAKE_BINARY_DIR}/lv2/pedal-suite.lv2")
 
 add_library(pedal_suite_lv2 MODULE src/lv2/rack_lv2.cpp)
@@ -378,6 +455,8 @@ install(FILES
   assets/fonts/Jost-ExtraBold.ttf
   assets/fonts/OFL.txt
   DESTINATION "${LV2_DIR}/pedal-suite.lv2")
+
+endif()  # NOT WIN32
 
 install(FILES LICENSE THIRD_PARTY_NOTICES.md
         DESTINATION share/licenses/pedal-suite)

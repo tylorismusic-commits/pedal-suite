@@ -34,15 +34,26 @@ struct ModulePreset {
 
 inline std::filesystem::path userPresetDir() {
   const char* xdg = std::getenv("XDG_CONFIG_HOME");
-  std::filesystem::path base;
   if (xdg && *xdg) {
-    base = xdg;
-  } else {
-    const char* home = std::getenv("HOME");
-    base = home && *home ? std::filesystem::path(home) / ".config"
-                         : std::filesystem::path(".");
+    return std::filesystem::path(xdg) / "PedalSuite" / "presets";
   }
+#ifdef _WIN32
+  if (const char* appdata = std::getenv("APPDATA"); appdata && *appdata) {
+    return std::filesystem::path(appdata) / "PedalSuite" / "presets";
+  }
+  if (const char* profile = std::getenv("USERPROFILE");
+      profile && *profile) {
+    return std::filesystem::path(profile) / "AppData" / "Roaming" /
+           "PedalSuite" / "presets";
+  }
+  return std::filesystem::path("PedalSuite") / "presets";
+#else
+  const char* home = std::getenv("HOME");
+  const std::filesystem::path base =
+      home && *home ? std::filesystem::path(home) / ".config"
+                    : std::filesystem::path(".");
   return base / "PedalSuite" / "presets";
+#endif
 }
 
 inline std::filesystem::path modulePresetDir() {

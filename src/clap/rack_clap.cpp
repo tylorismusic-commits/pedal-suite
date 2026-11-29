@@ -5,14 +5,18 @@
 #include <clap/ext/configurable-audio-ports.h>
 #include <clap/ext/draft/gain-adjustment-metering.h>
 
-#ifndef SUITE_MACOS_COCOA
+#if !defined(SUITE_MACOS_COCOA) && !defined(SUITE_WIN32)
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
 #include <cairo-xlib.h>
 #endif
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <dlfcn.h>
 #include <sys/time.h>
+#endif
 
 #include <atomic>
 #include <cctype>
@@ -40,10 +44,14 @@
 #include "version.hpp"
 #include "ui/geometry.hpp"
 #include "ui/panel.hpp"
-#ifdef SUITE_MACOS_COCOA
+#if defined(SUITE_MACOS_COCOA)
 #include <memory>
 
 #include "ui/cocoa_view.hpp"
+#elif defined(SUITE_WIN32)
+#include <memory>
+
+#include "ui/win32_view.hpp"
 #endif
 
 namespace pedal {
@@ -59,7 +67,14 @@ void dbg(const char* fmt, ...) {
   if (!debugOn()) {
     return;
   }
+#ifdef _WIN32
+  char tempDir[MAX_PATH] = {};
+  GetTempPathA(MAX_PATH, tempDir);
+  const std::string logPath = std::string(tempDir) + "suiterack-ui.log";
+  FILE* f = std::fopen(logPath.c_str(), "a");
+#else
   FILE* f = std::fopen("/tmp/suiterack-ui.log", "a");
+#endif
   if (!f) {
     return;
   }
@@ -76,6 +91,19 @@ constexpr const char* kPluginName = "Pedal Suite";
 constexpr const char* kVendor = "tylorismusic";
 
 std::string bundleResourceDir() {
+#ifdef _WIN32
+  HMODULE module = nullptr;
+  GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                     reinterpret_cast<LPCWSTR>(&bundleResourceDir), &module);
+  wchar_t buffer[MAX_PATH] = {};
+  if (module && GetModuleFileNameW(module, buffer, MAX_PATH)) {
+    const std::filesystem::path dir =
+        std::filesystem::path(buffer).parent_path();
+    return (dir / L"PedalSuite.resources").string();
+  }
+  return "PedalSuite.resources";
+#else
   Dl_info info{};
   if (dladdr(reinterpret_cast<void*>(&bundleResourceDir), &info) && info.dli_fname) {
     std::string path = info.dli_fname;
@@ -91,6 +119,7 @@ std::string bundleResourceDir() {
 #endif
   }
   return "PedalSuite.resources";
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -99,7 +128,13 @@ std::string bundleResourceDir() {
 // On macOS the host supplies an NSView, and CocoaView hosts the same panel.
 // ---------------------------------------------------------------------------
 
+#if defined(SUITE_MACOS_COCOA) || defined(SUITE_WIN32)
 #ifdef SUITE_MACOS_COCOA
+using PlatformView = CocoaView;
+#else
+using PlatformView = Win32View;
+#endif
+
 class Editor {
 public:
   explicit Editor(Shared& shared) : shared_(shared) {}
@@ -113,23 +148,23 @@ public:
   UiSize size() const { return sizeForScale(scale()); }
 
   bool open(void* parent) {
-    if (!cocoa_) {
+    if (!view_) {
       panel_.loadFont(bundleResourceDir());
-      cocoa_ = std::make_unique<CocoaView>();
-      cocoa_->onFilesDropped = onFilesDropped;
-      cocoa_->setContent(&panel_, &shared_, &state_);
+      view_ = std::make_unique<PlatformView>();
+      view_->onFilesDropped = onFilesDropped;
+      view_->setContent(&panel_, &shared_, &state_);
     }
-    if (parent) cocoa_->attach(parent);
+    if (parent) view_->attach(parent);
     return true;
   }
 
-  void close() { cocoa_.reset(); }
+  void close() { view_.reset(); }
 
   void resize(double scale) {
     scale_.store(clampScale(scale), std::memory_order_relaxed);
-    if (cocoa_) {
+    if (view_) {
       const UiSize s = size();
-      cocoa_->resize(static_cast<int>(s.width), static_cast<int>(s.height));
+      view_->resize(static_cast<int>(s.width), static_cast<int>(s.height));
     }
   }
 
@@ -140,7 +175,7 @@ private:
   PanelState state_;
   Panel panel_;
   std::atomic<double> scale_{1.0};
-  std::unique_ptr<CocoaView> cocoa_;
+  std::unique_ptr<PlatformView> view_;
 };
 #else
 class Editor {
@@ -419,7 +454,7 @@ private:
   bool quitting_ = false;
   std::thread thread_;
 };
-#endif  // SUITE_MACOS_COCOA
+#endif  // SUITE_MACOS_COCOA || SUITE_WIN32
 
 // ---------------------------------------------------------------------------
 // Plugin
@@ -859,6 +894,9 @@ bool guiIsApiSupported(const clap_plugin_t*, const char* api, bool isFloating) {
 #ifdef SUITE_MACOS_COCOA
   (void)isFloating;
   return api && std::strcmp(api, CLAP_WINDOW_API_COCOA) == 0;
+#elif defined(SUITE_WIN32)
+  (void)isFloating;
+  return api && std::strcmp(api, CLAP_WINDOW_API_WIN32) == 0;
 #else
   return !isFloating && api && std::strcmp(api, CLAP_WINDOW_API_X11) == 0;
 #endif
@@ -867,6 +905,8 @@ bool guiIsApiSupported(const clap_plugin_t*, const char* api, bool isFloating) {
 bool guiGetPreferredApi(const clap_plugin_t*, const char** api, bool* isFloating) {
 #ifdef SUITE_MACOS_COCOA
   *api = CLAP_WINDOW_API_COCOA;
+#elif defined(SUITE_WIN32)
+  *api = CLAP_WINDOW_API_WIN32;
 #else
   *api = CLAP_WINDOW_API_X11;
 #endif
@@ -921,6 +961,9 @@ bool guiSetParent(const clap_plugin_t* p, const clap_window_t* window) {
   Plugin* s = self(p);
 #ifdef SUITE_MACOS_COCOA
   const bool opened = s->editor.open(window->cocoa);
+#elif defined(SUITE_WIN32)
+  const bool opened = s->editor.open(
+      window->win32 ? reinterpret_cast<void*>(window->win32) : nullptr);
 #else
   const bool opened = s->editor.open(
       window->x11 ? reinterpret_cast<void*>(

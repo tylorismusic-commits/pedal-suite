@@ -153,7 +153,17 @@ inline std::string dataDir() {
   // use it to point the plug-in at a scratch directory.
   const char* xdg = std::getenv("XDG_DATA_HOME");
   if (xdg && *xdg) return std::string(xdg) + "/pedal-suite";
-#ifdef __APPLE__
+#ifdef _WIN32
+  // Roaming AppData is the Windows equivalent of Application Support: it
+  // survives a reinstall and is where the editor points the user.
+  if (const char* appdata = std::getenv("APPDATA"); appdata && *appdata) {
+    return std::string(appdata) + "\\PedalSuite";
+  }
+  if (const char* profile = std::getenv("USERPROFILE");
+      profile && *profile) {
+    return std::string(profile) + "\\AppData\\Roaming\\PedalSuite";
+  }
+#elif defined(__APPLE__)
   const char* home = std::getenv("HOME");
   if (home && *home) {
     const std::string modern =
@@ -219,6 +229,15 @@ inline std::string namDir() { return dataDir() + "/nam"; }
 // "~"-abbreviated path for the UI: the macOS Application Support path is too
 // long to draw in full.
 inline std::string prettyPath(const std::string& path) {
+#ifdef _WIN32
+  if (const char* appdata = std::getenv("APPDATA"); appdata && *appdata) {
+    const std::string prefix(appdata);
+    if (path.size() > prefix.size() &&
+        path.compare(0, prefix.size(), prefix) == 0) {
+      return "%APPDATA%" + path.substr(prefix.size());
+    }
+  }
+#endif
   const char* home = std::getenv("HOME");
   if (home && *home) {
     const std::string prefix(home);

@@ -1,0 +1,9 @@
+{
+  "name": "pedal-suite",
+  "version-string": "0.8.10",
+  "dependencies": [
+    "cairo",
+    "freetype",
+    "fftw3"
+  ]
+}
