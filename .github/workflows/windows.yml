@@ -43,6 +43,23 @@ jobs:
       - name: Test
         run: ctest --test-dir build-windows -C Release --output-on-failure
 
+      - name: DSP test trace
+        if: always()
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem build-windows -Recurse -Filter rack_dsp_test.exe | Select-Object -First 1
+          if (-not $exe) { exit 0 }
+          Push-Location $exe.DirectoryName
+          & ".\rack_dsp_test.exe" *> dsp.log
+          Write-Host "== rack_dsp_test output =="
+          Get-Content dsp.log -Tail 80
+          $cdb = "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe"
+          if (Test-Path $cdb) {
+            Write-Host "== stack =="
+            & $cdb -c "g; k; q" ".\rack_dsp_test.exe" 2>&1 | Select-Object -Last 50
+          }
+          Pop-Location
+
       - name: Package
         shell: pwsh
         run: |
