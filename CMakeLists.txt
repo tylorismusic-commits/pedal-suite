@@ -221,6 +221,12 @@ endif()
 # so the bundles stay self-contained: no copy of the plug-in has to be
 # installed for the wrapper to work.
 # ---------------------------------------------------------------------------
+# clap-wrapper defaults the MSVC runtime to static (/MT) when the variable is
+# unset; every other target here uses the DLL runtime, and the two cannot be
+# linked together.
+if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif()
 set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES ON)
 add_subdirectory(third_party/clap-wrapper EXCLUDE_FROM_ALL)
 
