@@ -121,6 +121,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(rack_dsp_test PRIVATE -Wall -Wextra -Werror=switch)
 endif()
 add_test(NAME rack_dsp COMMAND rack_dsp_test)
+if(WIN32)
+  # The test keeps an Engine and a render buffer in each of its lambdas; GCC
+  # overlaps those frames, MSVC does not, and the default 1 MB Windows stack
+  # overflows.  The plug-in itself owns its Engine on the heap.
+  target_link_options(rack_dsp_test PRIVATE /STACK:16777216)
+endif()
 
 add_executable(rack_state_test test/test_state.cpp)
 target_include_directories(rack_state_test PRIVATE "${CMAKE_SOURCE_DIR}/src")
