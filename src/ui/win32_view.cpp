@@ -324,7 +324,7 @@ LRESULT CALLBACK viewProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
       impl->dragging = false;
       return 0;
     case WM_SETCURSOR:
-      SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+      SetCursor(LoadCursorA(nullptr, IDC_ARROW));
       return TRUE;
     case WM_NCDESTROY:
       SetWindowLongPtrW(hwnd, GWLP_USERDATA, 0);
@@ -343,7 +343,7 @@ void registerWindowClass() {
   wc.style = CS_DBLCLKS;
   wc.lpfnWndProc = viewProc;
   wc.hInstance = GetModuleHandleW(nullptr);
-  wc.hCursor = LoadCursorW(nullptr, IDC_ARROW);
+  wc.hCursor = LoadCursorA(nullptr, IDC_ARROW);
   wc.hbrBackground = nullptr;
   wc.lpszClassName = kWindowClass;
   RegisterClassExW(&wc);
