@@ -221,12 +221,6 @@ endif()
 # so the bundles stay self-contained: no copy of the plug-in has to be
 # installed for the wrapper to work.
 # ---------------------------------------------------------------------------
-# clap-wrapper defaults the MSVC runtime to static (/MT) when the variable is
-# unset; every other target here uses the DLL runtime, and the two cannot be
-# linked together.
-if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
-  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
-endif()
 set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES ON)
 add_subdirectory(third_party/clap-wrapper EXCLUDE_FROM_ALL)
 
@@ -339,6 +333,12 @@ install(FILES ${PEDAL_RESOURCE_FILES}
 # VST3 projection through clap-wrapper.  On Windows the wrapper loads the
 # .clap at runtime, so both files ship side by side (and the resources next to
 # the .clap, which is where the plug-in looks for its fonts).
+# clap-wrapper defaults the MSVC runtime to static (/MT) when the variable is
+# unset; every other target here uses the DLL runtime, and the two cannot be
+# linked together.
+if(NOT DEFINED CMAKE_MSVC_RUNTIME_LIBRARY)
+  set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
+endif()
 set(CLAP_WRAPPER_DOWNLOAD_DEPENDENCIES ON)
 add_subdirectory(third_party/clap-wrapper EXCLUDE_FROM_ALL)
 add_library(pedal_suite_vst3 MODULE)
