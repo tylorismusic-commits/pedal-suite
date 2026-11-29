@@ -306,7 +306,10 @@ install(DIRECTORY "${PEDAL_CLAP_BUNDLE}" DESTINATION "${CLAP_DIR}")
 elseif(WIN32)
 add_library(pedal_suite MODULE src/clap/rack_clap.cpp ${RACK_UI_SOURCES}
   src/ui/win32_view.cpp)
-target_compile_definitions(pedal_suite PRIVATE SUITE_WIN32=1)
+# NOMINMAX keeps windows.h's min/max macros out of the DSP headers; they
+# break every std::min in the suite with C2589.
+target_compile_definitions(pedal_suite PRIVATE SUITE_WIN32=1 NOMINMAX
+  WIN32_LEAN_AND_MEAN)
 target_include_directories(pedal_suite PRIVATE
   "${CMAKE_SOURCE_DIR}/src" "${CMAKE_SOURCE_DIR}/third_party/clap/include")
 target_link_libraries(pedal_suite PRIVATE pedal_dsp
