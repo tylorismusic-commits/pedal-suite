@@ -513,7 +513,11 @@ bool checkOrWrite(const std::string& path, const std::string& content,
     }
     std::ostringstream existing;
     existing << in.rdbuf();
-    if (existing.str() != content) {
+    // A Windows checkout may have CRLF in the working tree; the generated
+    // metadata is LF regardless, and the comparison is about content.
+    std::string have = existing.str();
+    have.erase(std::remove(have.begin(), have.end(), '\r'), have.end());
+    if (have != content) {
       std::fprintf(stderr,
                    "gen_ttl: %s is out of date - rebuild it with "
                    "`rack_ttl_gen`\n",

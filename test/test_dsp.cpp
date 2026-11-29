@@ -29,6 +29,8 @@ double rms(const std::vector<float>& x, int a, int b) {
 } // namespace
 
 int main() {
+  // Unbuffered so a crash on a platform still shows the last check that ran.
+  std::setvbuf(stdout, nullptr, _IONBF, 0);
   {
     bool audible = true;
     const int n = 24000;
