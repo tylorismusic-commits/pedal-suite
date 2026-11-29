@@ -16,10 +16,21 @@
 
 using namespace pedal;
 
+#ifdef _WIN32
+static void setTestEnv(const char* name, const char* value) {
+  _putenv_s(name, value);
+}
+#else
+static void setTestEnv(const char* name, const char* value) {
+  setenv(name, value, 1);
+}
+#endif
+
+
 int main(int argc, char** argv) {
   if (argc < 3) return 2;
   const std::string font = argv[1], out = argv[2];
-  setenv("XDG_CONFIG_HOME", "/tmp/opencode/pedal-preview-config", 1);
+  setTestEnv("XDG_CONFIG_HOME", "/tmp/opencode/pedal-preview-config");
   std::filesystem::remove_all(setlistDir().parent_path());
   Shared s;
   initializeRack(s);

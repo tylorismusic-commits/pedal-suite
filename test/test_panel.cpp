@@ -16,6 +16,17 @@
 
 using namespace pedal;
 
+#ifdef _WIN32
+static void setTestEnv(const char* name, const char* value) {
+  _putenv_s(name, value);
+}
+#else
+static void setTestEnv(const char* name, const char* value) {
+  setenv(name, value, 1);
+}
+#endif
+
+
 namespace {
 int failures = 0;
 void check(bool ok, const char* name) {
@@ -46,7 +57,7 @@ bool clickLabel(Panel& panel, Shared& s, PanelState& state,
 int main() {
   const std::filesystem::path config = "/tmp/opencode/pedal-suite-test-config";
   std::filesystem::remove_all(config);
-  setenv("XDG_CONFIG_HOME", config.string().c_str(), 1);
+  setTestEnv("XDG_CONFIG_HOME", config.string().c_str());
 
   cairo_surface_t* surf =
       cairo_image_surface_create(CAIRO_FORMAT_RGB24, kPanelWidth, kPanelHeight);
