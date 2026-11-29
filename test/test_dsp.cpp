@@ -31,6 +31,7 @@ double rms(const std::vector<float>& x, int a, int b) {
 int main() {
   // Unbuffered so a crash on a platform still shows the last check that ran.
   std::setvbuf(stdout, nullptr, _IONBF, 0);
+  std::printf("dsp: start\n");
   {
     bool audible = true;
     const int n = 24000;
@@ -39,6 +40,7 @@ int main() {
       in[i] = 0.2f * std::sin(2.0f * 3.14159265f * 220.0f * i / 48000.0f);
     }
     for (int i = 0; i < kPresetCount; ++i) {
+      std::printf("dsp: preset %d/%d %s\n", i, kPresetCount, kPresets[i].name);
       Shared s;
       initializeRack(s);
       for (int slot = 0; slot < kSlotCount; ++slot) {
