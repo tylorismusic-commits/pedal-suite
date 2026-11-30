@@ -117,6 +117,8 @@ int main() {
     second.prepare(48000.0f);
     const bool firstLoaded = first.loadModel(PEDAL_NAM_TEST_MODEL);
     const bool secondLoaded = second.loadModel(PEDAL_NAM_TEST_MODEL);
+    if (!firstLoaded) std::printf("NAM load error: %s\n", first.error());
+    if (!secondLoaded) std::printf("NAM load error: %s\n", second.error());
     check(firstLoaded && secondLoaded, "NAM model loads for the reload test");
     auto render = [](stomp::modules::NamAmpPedal& pedal, int offset,
                      std::vector<float>& out) {
