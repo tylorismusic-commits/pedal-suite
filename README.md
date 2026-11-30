@@ -1,6 +1,9 @@
 # Pedal Suite
 
-**Status: 0.8.9-alpha — 43 pedals, FFT Cab, NAM, tuner, MIDI learn, banks and setlists.**
+**Status: 0.8.10-alpha — 43 pedals, FFT Cab, NAM, tuner, MIDI learn, banks and setlists.**
+
+[Download 0.8.10-alpha](https://github.com/tylorismusic-commits/pedal-suite/releases/tag/v0.8.10-alpha):
+macOS universal (CLAP/VST3/AU), Windows x86_64 preview (CLAP/VST3), Linux x86_64 (CLAP/LV2).
 
 A virtual guitar and bass pedalboard in the Suite visual language: eight pedal
 slots across two pages of four, with a shared preset browser, typed values,
@@ -60,9 +63,11 @@ monophonic tuner and MIDI learn/expression mapping.
 - **Tone Bender** — Attack, Tone, Level.
 - **Bass Drive** — Drive, Blend, Tone, Level.
 - **Bass Fuzz** — Fuzz, Blend, Tone, Level.
-- **Pitch Drop** — Gojira-style Whammy Up, Whammy Down, Drop, Harmony
-  and Detune modes with Pitch, Mode, Glide, Tone and Mix; 96 ms latency.
-- **Retune** — Semitone/cent tuning with Semitones, Cents,
+- **Whammy** — time-domain pitch pedal with Pitch (±2 octaves), Glide, Tone and
+  Mix; correlation-aligned splices, ~49 ms reported latency.
+- **Drop** — polyphonic down-tuner from 0 to −12 st with Tone and Mix; the
+  interval snaps to semitones, ~51 ms reported latency.
+- **Retune** — spectral harmonizer and detune with Semitones, Cents,
   Low Cut and Mix.
 - **Chorus** — Rate, Depth, Width, Mix.
 - **Flanger** — Rate, Depth, Feedback, Mix.
@@ -101,8 +106,8 @@ The **TUNER** button opens a monophonic tuner fed from the dry input, with
 note, octave, cents, frequency and confidence.
 
 **MIDI footswitch:** notes 36–43 or 60–67, and CC 20–27 or 80–87, toggle
-pedals 1–8. CC 4 or 11 drives the first Wah pedal. Both CLAP and LV2 accept
-the events.
+pedals 1–8. CC 4 or 11 drives the first Wah pedal. The CLAP, VST3, AU and
+LV2 builds all accept the events.
 
 **Banks and setlists:** the board preset browser has a **BANK** filter that
 cycles through ALL, each factory category and USER. **SETLIST** opens the
@@ -117,7 +122,7 @@ selects an entry in the active setlist. With no active setlist, Program Change
 selects a preset within the current bank. CC 28–31 are reserved for these
 performance controls.
 
-In both **CLAP and LV2**, setlist and bank MIDI continue working with the
+In **CLAP, VST3, AU and LV2**, setlist and bank MIDI continue working with the
 editor closed. The plugin keeps a preloaded performance copy and reloads it
 when the editor closes; the editor and plugin exchange performance position
 so reopening the window resumes from the same bank and entry.
@@ -152,7 +157,7 @@ Doom and Acoustic DI.
   metal, bass, ambient, prog, worship, garage and acoustic categories.
 - User board and pedal presets: save, rename and delete.
 - Double-click resets a knob; right-click types an exact value.
-- CLAP and LV2 builds share state, automation, latency and GR plumbing.
+- CLAP, VST3, AU and LV2 builds share state, automation, latency and GR plumbing.
 
 ## Repository layout
 
@@ -176,16 +181,30 @@ ctest --test-dir build --output-on-failure
 
 ## Install
 
-CLAP:
+The [0.8.10-alpha release](https://github.com/tylorismusic-commits/pedal-suite/releases/tag/v0.8.10-alpha)
+ships `PedalSuite-macos-universal.zip` (CLAP, VST3, AUv2), a
+`PedalSuite-windows-x86_64.zip` preview (CLAP, VST3) and a
+`pedal-suite-0.8.10-linux-x86_64.tar.gz` (CLAP, LV2).
+
+macOS (universal, arm64 + x86_64):
+
+```sh
+cp -R clap/PedalSuite.clap        ~/Library/Audio/Plug-Ins/CLAP/
+cp -R vst3/PedalSuite.vst3        ~/Library/Audio/Plug-Ins/VST3/
+cp -R au/PedalSuite.component     ~/Library/Audio/Plug-Ins/Components/
+```
+
+Windows x86_64: put `PedalSuite.clap`, `PedalSuite.resources` and the DLLs in
+`C:\Program Files\Common Files\CLAP`, and the whole set (including
+`PedalSuite.vst3`) in `C:\Program Files\Common Files\VST3\PedalSuite` — the
+VST3 loads the `.clap` from its own folder. User captures and IRs live in
+`%APPDATA%\PedalSuite\{nam,irs}`.
+
+Linux, from a local build:
 
 ```sh
 cp build/clap/PedalSuite.clap ~/.clap/
 cp -r build/clap/PedalSuite.resources ~/.clap/
-```
-
-LV2:
-
-```sh
 cp -r build/lv2/pedal-suite.lv2 ~/.lv2/
 ```
 
