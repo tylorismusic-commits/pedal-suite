@@ -9,6 +9,9 @@
   of model processing per knob move, which is the crunch that made automation
   unusable.
 - Windows x86_64 remains an unconfirmed preview build.
+- Windows NAM models now load: the architecture registrations were kept alive
+  by a GCC/Clang `used` attribute that MSVC ignores, so the linker dropped them
+  and every model reported an unsupported architecture.
 
 ## 0.8.10-alpha — 2026-11-29
 
