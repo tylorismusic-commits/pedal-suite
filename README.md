@@ -1,8 +1,8 @@
 # Pedal Suite
 
-**Status: 0.8.10-alpha — 43 pedals, FFT Cab, NAM, tuner, MIDI learn, banks and setlists.**
+**Status: 0.8.11-alpha — 43 pedals, FFT Cab, NAM, tuner, MIDI learn, banks and setlists.**
 
-[Download 0.8.10-alpha](https://github.com/tylorismusic-commits/pedal-suite/releases/tag/v0.8.10-alpha):
+[Download 0.8.11-alpha](https://github.com/tylorismusic-commits/pedal-suite/releases/tag/v0.8.11-alpha):
 macOS universal (CLAP/VST3/AU), Windows x86_64 preview (CLAP/VST3), Linux x86_64 (CLAP/LV2).
 
 A virtual guitar and bass pedalboard in the Suite visual language: eight pedal
@@ -181,10 +181,10 @@ ctest --test-dir build --output-on-failure
 
 ## Install
 
-The [0.8.10-alpha release](https://github.com/tylorismusic-commits/pedal-suite/releases/tag/v0.8.10-alpha)
+The [0.8.11-alpha release](https://github.com/tylorismusic-commits/pedal-suite/releases/tag/v0.8.11-alpha)
 ships `PedalSuite-macos-universal.zip` (CLAP, VST3, AUv2), a
 `PedalSuite-windows-x86_64.zip` preview (CLAP, VST3) and a
-`pedal-suite-0.8.10-linux-x86_64.tar.gz` (CLAP, LV2).
+`pedal-suite-0.8.11-linux-x86_64.tar.gz` (CLAP, LV2).
 
 macOS (universal, arm64 + x86_64):
 
