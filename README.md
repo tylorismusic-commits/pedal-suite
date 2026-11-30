@@ -193,7 +193,23 @@ cp -r build/lv2/pedal-suite.lv2 ~/.lv2/
 
 1. More pedal models and artist-style capture/IR packs.
 2. More factory preset packs and artist-style boards.
-3. macOS / Windows and VST3/AU packaging.
+3. Packaging: Linux, macOS CLAP/VST3/AU and the Windows CLAP/VST3 port are
+   shipped or in progress (Pedal Suite is the reference; Windows follows for
+   the other suites).
 4. Public beta polish and wider listening tests.
+
+### Deferred until the Windows builds are out
+
+- **Stereo input / bus operation.** The chain is fed by a single guitar today.
+  Accept a true stereo input and keep both channels independent (or offer an
+  explicit mono-to-stereo mode), so the pedalboard can sit on a drum, synth or
+  mix bus instead of only a guitar track. This needs per-channel DSP instances,
+  stereo-linked controls, stereo metering, and a defined behaviour for the
+  mono-only pedals (pitch, octave, fuzz) on a stereo source.
+- **Tempo-synced time effects.** The engine already receives the host BPM, but
+  the editor does not expose it. Add a per-module SYNC switch and a
+  note-division readout (1/4, 1/8, dotted, triplet, ...) for the delay times
+  and the reverb pre-delay/decay, so the time pedals can lock to the session
+  instead of only offering milliseconds and seconds.
 
 GPL-3.0-or-later.
