@@ -106,6 +106,39 @@ int main() {
     e.setControls(controlsFrom(s));
     check(e.activeNamSlots() == kMaxNamSlots && e.namSlotActive(2),
           "NAM limit follows the remaining blocks");
+
+    // The engine re-applies every slot's controls whenever any parameter
+    // changes.  Reloading the model that is already active must be a no-op:
+    // otherwise every knob move resets the NAM state, which is an audio-thread
+    // stall and a dropout on every automation step.
+    stomp::modules::NamAmpPedal first;
+    stomp::modules::NamAmpPedal second;
+    first.prepare(48000.0f);
+    second.prepare(48000.0f);
+    const bool firstLoaded = first.loadModel(PEDAL_NAM_TEST_MODEL);
+    const bool secondLoaded = second.loadModel(PEDAL_NAM_TEST_MODEL);
+    check(firstLoaded && secondLoaded, "NAM model loads for the reload test");
+    auto render = [](stomp::modules::NamAmpPedal& pedal, int offset,
+                     std::vector<float>& out) {
+      for (int i = 0; i < 4096; ++i) {
+        const float in = 0.2f * std::sin(2.0f * 3.14159265f * 220.0f *
+                                         (i + offset) / 48000.0f);
+        float l = in, r = in;
+        pedal.process(l, r);
+        out.push_back(l);
+      }
+    };
+    std::vector<float> firstOut, secondOut;
+    render(first, 0, firstOut);
+    render(second, 0, secondOut);
+    first.loadModel(PEDAL_NAM_TEST_MODEL);  // must not reset the model
+    render(first, 4096, firstOut);
+    render(second, 4096, secondOut);
+    bool identical = firstOut.size() == secondOut.size();
+    for (size_t i = 0; identical && i < firstOut.size(); ++i) {
+      identical = firstOut[i] == secondOut[i];
+    }
+    check(identical, "reloading the active NAM model does not reset it");
   }
 #endif
   {
