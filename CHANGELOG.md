@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.10-alpha — 2026-11-29
 
 - The Drop's splices are now aligned by correlating the actual waveform around
   the tracked period, refined to a fraction of a sample, instead of trusting a
@@ -19,6 +19,10 @@
   wrapper re-links, so an incremental build left the AU/VST3 on the previous
   plug-in; both wrappers are now re-linked on every build.  The bundle version
   is read from `src/version.hpp` instead of a hard-coded project version.
+- Windows x86_64 preview: a CLAP and VST3 build with a Win32 editor host
+  (HiDPI placement, mouse/wheel/keyboard, drag-and-drop), `%APPDATA%\PedalSuite`
+  for captures, IRs and presets, and a self-contained zip that carries the
+  Cairo, FreeType and FFTW runtime DLLs.
 
 ## Unreleased
 
