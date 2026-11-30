@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Changing any control no longer reloads the active NAM model.  The engine
+  re-applies every slot's controls on every parameter change, and the NAM
+  pedal cleared its buffers and re-ran the eight-block warm-up each time even
+  when the same model was already loaded: a state discontinuity plus ~1.4 ms
+  of model processing per knob move, which is the crunch that made automation
+  unusable.
+
 ## 0.8.10-alpha — 2026-11-29
 
 - The Drop's splices are now aligned by correlating the actual waveform around
